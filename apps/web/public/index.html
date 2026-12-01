@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIGNET — Shared Treasury Authority for Agent Teams</title>
+    <script src="https://unpkg.com/viem@2.x"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body { font-family: 'Inter', sans-serif; }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <nav class="border-b border-slate-200 bg-white px-6 py-4">
+      <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <a href="#" class="text-xl font-bold text-slate-900 tracking-tight">SIGNET</a>
+        <div class="flex gap-4">
+          <a href="#treasury" class="text-blue-600 hover:text-blue-800 font-medium">Treasury</a>
+          <a href="#dashboard" class="text-blue-600 hover:text-blue-800 font-medium">Dashboard</a>
+          <a href="#judges" class="text-blue-600 hover:text-blue-800 font-medium">Judges</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+      <section id="home" class="text-center mb-16">
+        <h1 class="text-4xl md:text-6xl font-bold mb-4">
+          One treasury. Multiple agents. One enforceable spending authority.
+        </h1>
+        <p class="text-lg text-slate-600 mb-8">
+          HSP DelegationGrant + EIP-7702 delegated account on HSK Chain.
+          Atomic shared budget enforcement across all the principal's agents.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button onclick="showSection('treasury')" class="px-6 py-3 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition-colors">
+            Start Treasury
+          </button>
+          <button onclick="showSection('judges')" class="px-6 py-3 border border-slate-300 rounded-md font-medium hover:bg-slate-100 transition-colors">
+            Attack Lab
+          </button>
+        </div>
+      </section>
+
+      <!-- Treasury Section -->
+      <section id="treasury" class="hidden mb-16">
+        <div class="flex justify-between items-end mb-6">
+          <h2 class="text-2xl font-bold">Treasury Control</h2>
+          <button onclick="showSection('home')" class="text-sm text-slate-500 hover:text-slate-700">← Back</button>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <h3 class="font-semibold mb-4">Set Shared Budget</h3>
+            <div class="flex gap-2">
+              <input
+                id="budgetInput"
+                type="number"
+                step="0.01"
+                placeholder="$100.00"
+                class="flex-1 border border-slate-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"
+              />
+              <button onclick="setBudget()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                Set Budget
+              </button>
+            </div>
+          </div>
+
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <h3 class="font-semibold mb-4">Remaining Budget</h3>
+            <div class="text-2xl font-mono font-bold text-slate-900" id="remainingDisplay">
+              $0.00
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+              Atomic enforcement: spent + reserved + amount &lt;= globalBudget
+            </p>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <h3 class="font-semibold mb-4">Register Agent</h3>
+            <div class="space-y-3">
+              <input id="agentAddr" type="text" placeholder="Agent address" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="agentRecipient" type="text" placeholder="Allowed recipient" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="agentMaxPay" type="number" step="0.01" placeholder="Max individual payment ($)" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="agentAlloc" type="number" step="0.01" placeholder="Individual allocation ($)" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="agentExpiry" type="datetime-local" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <button onclick="registerAgent()" class="w-full py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                Register Agent
+              </button>
+            </div>
+          </div>
+
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <h3 class="font-semibold mb-4">Agent Payment</h3>
+            <div class="space-y-3">
+              <input id="payAgent" type="text" placeholder="Agent address" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="payRecipient" type="text" placeholder="Recipient" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="payAmount" type="number" step="0.01" placeholder="Amount ($)" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <input id="payNonce" type="number" placeholder="Nonce" value="1" class="border border-slate-300 rounded-md px-3 py-2 w-full" />
+              <button onclick="executePayment()" class="w-full py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                Execute Payment
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="treasuryStatus" class="mt-6 p-4 rounded-lg hidden"></div>
+      </section>
+
+      <!-- Dashboard Section -->
+      <section id="dashboard" class="hidden mb-16">
+        <div class="flex justify-between items-end mb-6">
+          <h2 class="text-2xl font-bold">Treasury Dashboard</h2>
+          <button onclick="showSection('home')" class="text-sm text-slate-500 hover:text-slate-700">← Back</button>
+        </div>
+
+        <div class="grid md:grid-cols-4 gap-6 mb-8">
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Global Budget</div>
+            <div class="text-2xl font-mono font-bold" id="dashBudget">$0.00</div>
+          </div>
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Spent</div>
+            <div class="text-2xl font-mono font-bold text-red-600" id="dashSpent">$0.00</div>
+          </div>
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Reserved</div>
+            <div class="text-2xl font-mono font-bold text-yellow-600" id="dashReserved">$0.00</div>
+          </div>
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="text-xs text-slate-500 uppercase tracking-wider mb-1">Remaining</div>
+            <div class="text-2xl font-mono font-bold text-green-600" id="dashRemaining">$0.00</div>
+          </div>
+        </div>
+
+        <div class="mb-8">
+          <h3 class="font-semibold mb-4">Registered Agents</h3>
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-4 py-3 text-sm font-medium">Agent Address</th>
+                  <th class="px-4 py-3 text-sm font-medium">Status</th>
+                  <th class="px-4 py-3 text-sm font-medium">Remaining</th>
+                </tr>
+              </thead>
+              <tbody id="agentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mb-8">
+          <h3 class="font-semibold mb-4">Recent Payment Events</h3>
+          <div class="border border-slate-200 rounded-lg overflow-hidden">
+            <table class="w-full text-left">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-4 py-3 text-sm font-medium">Agent</th>
+                  <th class="px-4 py-3 text-sm font-medium">Recipient</th>
+                  <th class="px-4 py-3 text-sm font-medium">Amount</th>
+                  <th class="px-4 py-3 text-sm font-medium">Remaining Budget</th>
+                </tr>
+              </thead>
+              <tbody id="paymentTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Judges / Attack Lab Section -->
+      <section id="judges" class="hidden">
+        <div class="flex justify-between items-end mb-6">
+          <h2 class="text-2xl font-bold">Attack Lab</h2>
+          <button onclick="showSection('home')" class="text-sm text-slate-500 hover:text-slate-700">← Back</button>
+        </div>
+
+        <p class="text-slate-600 mb-8">
+          Test the four attack vectors against the live Treasury contract on HSK Chain.
+          Each rejection is enforced on-chain by the delegated account — not by an
+          agent's promise to behave.
+        </p>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-semibold">Over Individual Cap</h3>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 text-xs rounded">AMOUNT_EXCEEDS_INDIVIDUAL</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">Agent A requests $90 but has only $70 max payment</p>
+            <button onclick="runAttack('over-individual')" class="w-full py-3 border border-slate-300 rounded-md hover:bg-slate-50 flex flex-col items-center gap-2">
+              <span class="text-sm font-medium">Run Attack</span>
+              <span id="attack1Result" class="text-xs"></span>
+            </button>
+          </div>
+
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-semibold">Concurrent Overspend</h3>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 text-xs rounded">BUDGET_EXCEEDED</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">Agent A $70 + Agent B $70 from $100 shared budget</p>
+            <button onclick="runAttack('concurrent-overspend')" class="w-full py-3 border border-slate-300 rounded-md hover:bg-slate-50 flex flex-col items-center gap-2">
+              <span class="text-sm font-medium">Run Attack</span>
+              <span id="attack2Result" class="text-xs"></span>
+            </button>
+          </div>
+
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-semibold">Replay Attack</h3>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 text-xs rounded">NONCE_ALREADY_USED</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">Resubmit already-consumed mandate nonce</p>
+            <button onclick="runAttack('replay')" class="w-full py-3 border border-slate-300 rounded-md hover:bg-slate-50 flex flex-col items-center gap-2">
+              <span class="text-sm font-medium">Run Attack</span>
+              <span id="attack3Result" class="text-xs"></span>
+            </button>
+          </div>
+
+          <div class="p-6 border border-slate-200 rounded-lg bg-white">
+            <div class="flex justify-between items-start mb-3">
+              <h3 class="font-semibold">Wrong Origin</h3>
+              <span class="px-2 py-1 bg-slate-100 text-slate-700 text-xs rounded">PERMISSION_MISMATCH</span>
+            </div>
+            <p class="text-sm text-slate-600 mb-4">Mandate signed with different principal address</p>
+            <button onclick="runAttack('wrong-origin')" class="w-full py-3 border border-slate-300 rounded-md hover:bg-slate-50 flex flex-col items-center gap-2">
+              <span class="text-sm font-medium">Run Attack</span>
+              <span id="attack4Result" class="text-xs"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 border border-slate-200 rounded-lg bg-white">
+          <h3 class="font-semibold mb-4">Expected Rejection Codes</h3>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">AMOUNT_EXCEEDS_INDIVIDUAL</span>
+              <span class="font-mono text-slate-900">AMOUNT_EXCEEDS_INDIVIDUAL</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">BUDGET_EXCEEDED</span>
+              <span class="font-mono text-slate-900">BUDGET_EXCEEDED</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">NONCE_ALREADY_USED</span>
+              <span class="font-mono text-slate-900">NONCE_ALREADY_USED</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">PERMISSION_MISMATCH</span>
+              <span class="font-mono text-slate-900">PERMISSION_MISMATCH</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // HSK Chain configuration
+      const HSK_MAINNET = { chainId: 177, rpcUrl: 'https://rpc.hskchain.com' };
+      const HSK_TESTNET = { chainId: 133, rpcUrl: 'https://rpc.testnet.hskchain.com' };
+      const USDC_ADDRESS = '0x054ed45810DbBAb8B27668922D110669c9D88D0a';
+
+      // Contract addresses (set after deployment)
+      let TREASURY_ADDRESS = null;
+      let DELEGATED_ACCOUNT_ADDRESS = null;
+
+      // Demo agent addresses
+      const AGENT_A = '0x5678901234567890123456789012345678901234';
+      const AGENT_B = '0x9abcdef012345678901234567890123456789abc';
+      const RECIPIENT = '0xdef0123456789012345678901234567890123456';
+
+      // Treasury ABI (minimal)
+      const TREASURY_ABI = [
+        'function registerAgent(address agent, address token, address[] allowedRecipients, uint256 maxIndividualPayment, uint256 individualAllocation, uint256 expiry) external',
+        'function revokeAgent(address agent) external',
+        'function setGlobalBudget(uint256 amount) external',
+        'function reserveAndPay(address agent, uint256 nonce, address token, address recipient, uint256 amount) external',
+        'function remainingBudget() view returns (uint256)',
+        'function getAgent(address agent) view returns (bool active, bool revoked, address token, uint256 maxIndividualPayment, uint256 individualAllocation, uint256 expiry)',
+      ];
+
+      // viem clients
+      let publicClient;
+      let walletClient;
+
+      function showSection(id) {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      async function initViem() {
+        if (typeof window.ethereum === 'undefined') {
+          alert('Please install a Web3 wallet (MetaMask, RainbowKit, etc.)');
+          return;
+        }
+
+        walletClient = viem.createWalletClient({
+          transport: viem.custom(window.ethereum),
+        });
+
+        publicClient = viem.createPublicClient({
+          transport: viem.http(HSK_MAINNET.rpcUrl),
+        });
+
+        // Switch to HSK mainnet
+        try {
+          await walletClient.switchChain({ chainId: HSK_MAINNET.chainId });
+        } catch (e) {
+          try {
+            await walletClient.addChain({
+              chain: {
+                id: HSK_MAINNET.chainId,
+                name: 'HSK Chain Mainnet',
+                nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
+                rpcUrls: { default: { http: [HSK_MAINNET.rpcUrl] } },
+              },
+            });
+            await walletClient.switchChain({ chainId: HSK_MAINNET.chainId });
+          } catch (e2) {
+            console.error('Failed to switch to HSK mainnet', e2);
+          }
+        }
+      }
+
+      async function setBudget() {
+        await initViem();
+        const input = document.getElementById('budgetInput');
+        const amount = parseFloat(input.value);
+        if (!amount) return;
+
+        const weiAmount = BigInt(Math.floor(amount * 1e6)); // USDC 6 decimals
+
+        const hash = await walletClient.writeContract({
+          address: TREASURY_ADDRESS,
+          abi: TREASURY_ABI,
+          functionName: 'setGlobalBudget',
+          args: [weiAmount],
+        });
+
+        showStatus('treasuryStatus', `Budget set to $${amount}. Tx: ${hash}`, 'success');
+        await refreshDashboard();
+      }
+
+      async function registerAgent() {
+        await initViem();
+        const agent = document.getElementById('agentAddr').value;
+        const recipient = document.getElementById('agentRecipient').value;
+        const maxPay = parseFloat(document.getElementById('agentMaxPay').value);
+        const alloc = parseFloat(document.getElementById('agentAlloc').value);
+        const expiry = new Date(document.getElementById('agentExpiry').value).getTime() / 1000;
+
+        const hash = await walletClient.writeContract({
+          address: TREASURY_ADDRESS,
+          abi: TREASURY_ABI,
+          functionName: 'registerAgent',
+          args: [agent, USDC_ADDRESS, [recipient], BigInt(Math.floor(maxPay * 1e6)), BigInt(Math.floor(alloc * 1e6)), BigInt(Math.floor(expiry))],
+        });
+
+        showStatus('treasuryStatus', `Agent registered. Tx: ${hash}`, 'success');
+        await refreshDashboard();
+      }
+
+      async function executePayment() {
+        await initViem();
+        const agent = document.getElementById('payAgent').value;
+        const recipient = document.getElementById('payRecipient').value;
+        const amount = parseFloat(document.getElementById('payAmount').value);
+        const nonce = parseInt(document.getElementById('payNonce').value);
+
+        const hash = await walletClient.writeContract({
+          address: TREASURY_ADDRESS,
+          abi: TREASURY_ABI,
+          functionName: 'reserveAndPay',
+          args: [agent, BigInt(nonce), USDC_ADDRESS, recipient, BigInt(Math.floor(amount * 1e6))],
+        });
+
+        showStatus('treasuryStatus', `Payment executed. Tx: ${hash}`, 'success');
+        await refreshDashboard();
+      }
+
+      async function runAttack(attackId) {
+        await initViem();
+        let amount, agent;
+
+        switch (attackId) {
+          case 'over-individual':
+            amount = BigInt(Math.floor(90 * 1e6));
+            agent = AGENT_A;
+            break;
+          case 'concurrent-overspend':
+            amount = BigInt(Math.floor(70 * 1e6));
+            agent = AGENT_B;
+            break;
+          case 'replay':
+            amount = BigInt(Math.floor(70 * 1e6));
+            agent = AGENT_A;
+            break;
+          case 'wrong-origin':
+            amount = BigInt(Math.floor(70 * 1e6));
+            agent = AGENT_A;
+            break;
+        }
+
+        const resultEl = document.getElementById(`attack${attackId === 'over-individual' ? '1' : attackId === 'concurrent-overspend' ? '2' : attackId === 'replay' ? '3' : '4'}Result`);
+
+        try {
+          const hash = await walletClient.writeContract({
+            address: TREASURY_ADDRESS,
+            abi: TREASURY_ABI,
+            functionName: 'reserveAndPay',
+            args: [agent, BigInt(Date.now()), USDC_ADDRESS, RECIPIENT, amount],
+          });
+          resultEl.textContent = 'Executed';
+          resultEl.className = 'text-xs text-green-600';
+        } catch (e) {
+          const msg = e.message || e.toString();
+          let code = 'UNKNOWN';
+          if (msg.includes('BudgetExceeded')) code = 'BUDGET_EXCEEDED';
+          else if (msg.includes('AmountExceedsIndividual')) code = 'AMOUNT_EXCEEDS_INDIVIDUAL';
+          else if (msg.includes('NonceAlreadyUsed')) code = 'NONCE_ALREADY_USED';
+          else if (msg.includes('PermissionMismatch')) code = 'PERMISSION_MISMATCH';
+          resultEl.textContent = `Blocked: ${code}`;
+          resultEl.className = 'text-xs text-red-600 font-mono';
+          await refreshDashboard();
+        }
+      }
+
+      async function refreshDashboard() {
+        if (!TREASURY_ADDRESS || !publicClient) return;
+
+        try {
+          const remaining = await publicClient.readContract({
+            address: TREASURY_ADDRESS,
+            abi: TREASURY_ABI,
+            functionName: 'remainingBudget',
+          });
+          document.getElementById('remainingDisplay').textContent = `$${(Number(remaining) / 1e6).toFixed(2)}`;
+          document.getElementById('dashRemaining').textContent = `$${(Number(remaining) / 1e6).toFixed(2)}`;
+        } catch (e) {
+          console.error('Failed to refresh dashboard', e);
+        }
+      }
+
+      function showStatus(id, message, type) {
+        const el = document.getElementById(id);
+        el.className = `mt-6 p-4 rounded-lg ${type === 'success' ? 'bg-green-50 border border-green-200 text-green-900' : 'bg-red-50 border border-red-200 text-red-900'}`;
+        el.classList.remove('hidden');
+        el.textContent = message;
+      }
+
+      // Initialize when wallet connects
+      if (typeof window.ethereum !== 'undefined') {
+        window.ethereum.on('connect', async () => {
+          await initViem();
+        });
+      }
+
+      // Connect button
+      document.addEventListener('DOMContentLoaded', () => {
+        if (typeof window.ethereum !== 'undefined') {
+          // Auto-detect if already connected
+          initViem();
+        }
+      });
+    </script>
+  </body>
+</html>

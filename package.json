@@ -1,0 +1,25 @@
+{
+  "name": "signet",
+  "private": true,
+  "version": "1.0.0",
+  "description": "One treasury. Multiple agents. One enforceable spending authority. HSK Chain Horizon — Seoul, Track 2.",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build && pnpm --filter sdk build",
+    "typecheck": "pnpm --filter web typecheck && pnpm --filter sdk typecheck",
+    "test:contracts": "forge test",
+    "test:sdk": "pnpm --filter sdk test",
+    "test": "pnpm test:contracts && pnpm test:sdk",
+    "verify": "pnpm typecheck && pnpm test && pnpm build",
+    "deploy:testnet": "forge script script/Deploy.s.sol --rpc-url $HSK_TESTNET_RPC --private-key $DEPLOYER_PRIVATE_KEY --broadcast",
+    "deploy:mainnet": "forge script script/Deploy.s.sol --rpc-url $HSK_MAINNET_RPC --private-key $DEPLOYER_PRIVATE_KEY --broadcast"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.0"
+  }
+}

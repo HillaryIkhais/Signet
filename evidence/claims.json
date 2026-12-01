@@ -1,0 +1,57 @@
+{
+  "project": "SIGNET",
+  "event": "HSK Chain Horizon — Seoul",
+  "track": "Track 2: Agent Payments & A2A Settlement",
+  "claims": [
+    {
+      "claim": "Shared treasury budget blocks concurrent agent overspend",
+      "evidence": "contracts/test/TreasuryTest.sol::testConcurrentOverspendBlocked",
+      "command": "forge test --match-test testConcurrentOverspendBlocked",
+      "status": "passing"
+    },
+    {
+      "claim": "Individual spending cap enforced per agent",
+      "evidence": "contracts/test/TreasuryTest.sol::testIndividualCapBlocksOverLimit",
+      "command": "forge test --match-test testIndividualCapBlocksOverLimit",
+      "status": "passing"
+    },
+    {
+      "claim": "Replay attack blocked by nonce tracking",
+      "evidence": "contracts/test/TreasuryTest.sol::testReplayNonceBlocked",
+      "command": "forge test --match-test testReplayNonceBlocked",
+      "status": "passing"
+    },
+    {
+      "claim": "Revocation instantly blocks agent access",
+      "evidence": "contracts/test/TreasuryTest.sol::testRevocationBlocksAgent",
+      "command": "forge test --match-test testRevocationBlocksAgent",
+      "status": "passing"
+    },
+    {
+      "claim": "Expired agent grants cannot execute",
+      "evidence": "contracts/test/TreasuryTest.sol::testExpiredAgentBlocked",
+      "command": "forge test --match-test testExpiredAgentBlocked",
+      "status": "passing"
+    },
+    {
+      "claim": "Delegated EIP-7702 account executes payments",
+      "evidence": "contracts/test/TreasuryTest.sol::testDelegatedAccountExecutesPayment",
+      "command": "forge test --match-test testDelegatedAccountExecutesPayment",
+      "status": "passing"
+    },
+    {
+      "claim": "Atomic budget: spent + reserved + amount <= globalBudget",
+      "evidence": "contracts/src/Treasury.sol line 120",
+      "command": "forge test",
+      "status": "passing"
+    },
+    {
+      "claim": "Real HSK Chain mainnet deployment",
+      "evidence": "Tx hash on HashKey Scan (set after deployment)",
+      "command": "forge script script/Deploy.s.sol --rpc-url $HSK_MAINNET_RPC --broadcast",
+      "status": "pending"
+    }
+  ],
+  "testCount": 7,
+  "lastVerified": "2026-11-28"
+}

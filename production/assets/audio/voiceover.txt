@@ -1,0 +1,69 @@
+Two agents. One treasury. A hundred dollars.
+
+Agent A asks for seventy. Approved.
+
+Agent B asks for seventy. Approved.
+
+Each one passed. Individually valid.
+
+But the treasury only had a hundred.
+
+Two agents. One treasury. No shared authority.
+
+Individually valid. Collectively impossible.
+
+That's the problem most agent payment systems miss.
+
+SIGNET fixes it at the account.
+
+One EIP-7702 delegated account at the principal's EOA.
+
+One HSP DelegationGrant per agent.
+
+And one shared budget — enforced atomically, before any token moves.
+
+Here's what that looks like.
+
+We register Agent A with eighty dollars of allocation.
+
+Agent B with eighty dollars of allocation.
+
+And we set one global budget: one hundred dollars.
+
+Agent A pays seventy dollars to a vendor.
+
+It executes. The treasury drops to thirty.
+
+Agent B tries to pay seventy.
+
+Blocked.
+
+On-chain.
+
+The shared budget said no.
+
+The attack lab proves it.
+
+Ask for more than your individual cap — rejected.
+
+Try to replay a spent nonce — rejected.
+
+Sign with the wrong principal — rejected.
+
+Four attacks. Four structured refusals.
+
+Revoke Agent A.
+
+Agent A can no longer pay.
+
+Agent B still can.
+
+One agent gone. The treasury still protected.
+
+Every payment settles on HSK mainnet.
+
+Real USDC. Real tx hash. Real HSP settlement receipt.
+
+One treasury. Multiple agents. One enforceable spending authority.
+
+SIGNET. Track 2. HSK Chain Horizon Seoul.

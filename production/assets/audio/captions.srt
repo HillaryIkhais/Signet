@@ -1,0 +1,139 @@
+1
+00:00:01,000 --> 00:00:04,000
+Two agents. One treasury. A hundred dollars.
+
+2
+00:00:04,000 --> 00:00:06,500
+Agent A asks for seventy. Approved.
+
+3
+00:00:06,500 --> 00:00:09,000
+Agent B asks for seventy. Approved.
+
+4
+00:00:09,000 --> 00:00:11,500
+Each one passed. Individually valid.
+
+5
+00:00:11,500 --> 00:00:14,000
+But the treasury only had a hundred.
+
+6
+00:00:14,000 --> 00:00:16,500
+Two agents. One treasury. No shared authority.
+
+7
+00:00:16,500 --> 00:00:19,000
+Individually valid. Collectively impossible.
+
+8
+00:00:19,000 --> 00:00:22,000
+That's the problem most agent payment systems miss.
+
+9
+00:00:22,000 --> 00:00:25,000
+SIGNET fixes it at the account.
+
+10
+00:00:25,000 --> 00:00:28,000
+One EIP-7702 delegated account at the principal's EOA.
+
+11
+00:00:28,000 --> 00:00:31,000
+One HSP DelegationGrant per agent.
+
+12
+00:00:31,000 --> 00:00:34,000
+And one shared budget — enforced atomically,
+before any token moves.
+
+13
+00:00:34,000 --> 00:00:37,000
+Here's what that looks like.
+
+14
+00:00:37,000 --> 00:00:40,000
+We register Agent A with eighty dollars of allocation.
+
+15
+00:00:40,000 --> 00:00:43,000
+Agent B with eighty dollars of allocation.
+
+16
+00:00:43,000 --> 00:00:46,000
+And we set one global budget: one hundred dollars.
+
+17
+00:00:46,000 --> 00:00:49,000
+Agent A pays seventy dollars to a vendor.
+
+18
+00:00:49,000 --> 00:00:52,000
+It executes. The treasury drops to thirty.
+
+19
+00:00:52,000 --> 00:00:54,500
+Agent B tries to pay seventy.
+
+20
+00:00:54,500 --> 00:00:57,000
+Blocked. On-chain.
+
+21
+00:00:57,000 --> 00:00:59,500
+The shared budget said no.
+
+22
+00:00:59,500 --> 00:01:02,000
+The attack lab proves it.
+
+23
+00:01:02,000 --> 00:01:04,500
+Ask for more than your individual cap — rejected.
+
+24
+00:01:04,500 --> 00:01:07,000
+Try to replay a spent nonce — rejected.
+
+25
+00:01:07,000 --> 00:01:09,500
+Sign with the wrong principal — rejected.
+
+26
+00:01:09,500 --> 00:01:12,000
+Four attacks. Four structured refusals.
+
+27
+00:01:12,000 --> 00:01:14,500
+Revoke Agent A.
+
+28
+00:01:14,500 --> 00:01:17,000
+Agent A can no longer pay.
+
+29
+00:01:17,000 --> 00:01:19,500
+Agent B still can.
+
+30
+00:01:19,500 --> 00:01:22,000
+One agent gone. The treasury still protected.
+
+31
+00:01:22,000 --> 00:01:24,500
+Every payment settles on HSK mainnet.
+
+32
+00:01:24,500 --> 00:01:27,000
+Real USDC. Real tx hash.
+Real HSP settlement receipt.
+
+33
+00:01:27,000 --> 00:01:30,000
+One treasury. Multiple agents.
+One enforceable spending authority.
+
+34
+00:01:30,000 --> 00:01:32,500
+SIGNET. Track 2.
+HSK Chain Horizon Seoul.

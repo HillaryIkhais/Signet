@@ -1,0 +1,69 @@
+Maya's engineering team runs three AI agents.
+
+A code reviewer. A data analyst. A customer support bot.
+
+Each one has its own spending limit.
+
+Last month, the code reviewer spent four hundred dollars.
+
+The data analyst spent six hundred.
+
+The support bot spent seven hundred.
+
+Each one stayed under its individual cap.
+
+But together? Two thousand three hundred dollars.
+
+A surprise bill Maya never approved.
+
+The problem isn't that agents spend too much on one transaction.
+
+It's that individually valid actions collectively break the budget.
+
+SIGNET fixes it at the account.
+
+One EIP-7702 delegated account at Maya's EOA.
+
+One HSP DelegationGrant per agent.
+
+And one shared budget — enforced atomically, before any token moves.
+
+Here's what that looks like.
+
+Maya registers her three agents with SIGNET.
+
+She sets one global budget: fifteen hundred dollars.
+
+Agent A — the code reviewer — tries to spend four hundred dollars.
+
+It executes. The treasury drops to eleven hundred.
+
+Agent B — the data analyst — tries to spend six hundred.
+
+Blocked.
+
+On-chain.
+
+The shared budget said no.
+
+No more surprise bills.
+
+No more agents spending past the budget.
+
+Maya can revoke any agent instantly.
+
+The others keep working.
+
+Every payment settles on HSK mainnet.
+
+Real USDC. Real transaction hash. Real HSP settlement receipt.
+
+One treasury.
+
+Multiple agents.
+
+One enforceable spending authority.
+
+SIGNET.
+
+Track 2. HSK Chain Horizon Seoul.

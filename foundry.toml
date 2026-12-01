@@ -1,0 +1,23 @@
+[profile.default]
+src = "contracts/src"
+out = "contracts/out"
+libs = ["contracts/lib"]
+test = "contracts/test"
+solc_version = "0.8.20"
+
+[profile.default.compiler]
+optimizer_runs = 200
+
+[profile.default.compiler.optimizer]
+enabled = true
+
+[profile.default.compiler.optimizer.details]
+cse = true
+dse = true
+inliner = true
+
+[rpc_endpoints]
+hsk_testnet = "${HSK_TESTNET_RPC}"
+hsk_mainnet = "${HSK_MAINNET_RPC}"
+
+

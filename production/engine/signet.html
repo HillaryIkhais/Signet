@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIGNET — Product Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f2; color: #0b0b0c; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  .layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; }
+  .hidden { visibility: hidden; }
+  .text { position: absolute; font-weight: 600; line-height: 1.2; }
+  .big { font-size: 72px; }
+  .med { font-size: 48px; }
+  .small { font-size: 28px; }
+  .accent { color: #2563eb; }
+  .red { color: #dc2626; }
+  .green { color: #16a34a; }
+  .ink { color: #0b0b0c; }
+  .muted { color: #6b7280; }
+  .mono { font-family: 'Menlo', 'Monaco', monospace; }
+  .center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .spring { will-change: transform, opacity; }
+  .border { border: 1px solid #d1d5db; border-radius: 8px; }
+  .btn { background: #2563eb; color: white; border: none; border-radius: 6px; padding: 12px 24px; font-size: 18px; cursor: pointer; }
+  .btn:hover { background: #1d4ed8; }
+  .card { background: white; border-radius: 12px; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  .callout { background: #eff6ff; border-left: 4px solid #2563eb; padding: 16px 24px; border-radius: 0 8px 8px 0; }
+  #loader { position: fixed; inset: 0; background: #f5f5f2; z-index: 9999; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="loader">Loading SIGNET demo engine…</div>
+<div id="stage"></div>
+<script>
+const W = 1920, H = 1080;
+const stage = document.getElementById('stage');
+const layers = {};
+
+// SPRING ENGINE — closed-form step response
+function spring(tau, f, z) {
+  // critically damped step response approximation
+  const w = 2 * Math.PI * f;
+  const x = w * tau;
+  if (z >= 1) return 1 - Math.exp(-x) * (1 + x);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * tau) * (Math.cos(wd * tau) + (z / Math.sqrt(1 - z * z)) * Math.sin(wd * tau));
+}
+
+// A value with multiple targets = sum of springs
+class SpringValue {
+  constructor() { this.targets = []; this.now = 0; }
+  set(t, target) { this.targets.push({ t, target }); }
+  get(t) {
+    let v = 0;
+    for (const { t: t0, target } of this.targets) {
+      if (t < t0) continue;
+      v += target * spring(t - t0, 4, 0.78);
+    }
+    return v;
+  }
+}
+
+const ink = '#0b0b0c';
+const accent = '#2563eb';
+const red = '#dc2626';
+const green = '#16a34a';
+const muted = '#6b7280';
+const bg = '#f5f5f2';
+
+// UTILITIES
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+function tx(x, y, w, text, size = 48, color = ink, weight = 600, align = 'center') {
+  const e = el('div', 'text', text);
+  e.style.left = x + 'px';
+  e.style.top = y + 'px';
+  e.style.width = w + 'px';
+  e.style.fontSize = size + 'px';
+  e.style.color = color;
+  e.style.fontWeight = weight;
+  e.style.textAlign = align;
+  e.style.whiteSpace = 'pre-wrap';
+  return e;
+}
+
+function rect(x, y, w, h, color, radius = 8) {
+  const e = el('div');
+  e.style.left = x + 'px';
+  e.style.top = y + 'px';
+  e.style.width = w + 'px';
+  e.style.height = h + 'px';
+  e.style.background = color;
+  e.style.borderRadius = radius + 'px';
+  return e;
+}
+
+function line(x1, y1, x2, y2, color = '#d1d5db', width = 2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const e = el('div');
+  e.style.left = x1 + 'px';
+  e.style.top = (y1 - width/2) + 'px';
+  e.style.width = len + 'px';
+  e.style.height = width + 'px';
+  e.style.background = color;
+  e.style.borderRadius = '2px';
+  e.style.transformOrigin = '0 0';
+  e.style.transform = `rotate(${ang}deg)`;
+  return e;
+}
+
+let ready = false;
+const assets = {};
+let currentShot = 0;
+
+window.seek = async (t) => {
+  // t in seconds
+  clearStage();
+
+  // === SHOT S1: HOOK — Split screen overdrawn ===
+  if (t >= 0 && t < 8) {
+    // Left side — Agent A
+    tx(160, 180, 700, 'Agent A', 56, ink, 700, 'left');
+    tx(160, 260, 700, 'Request: $70', 40, muted, 500, 'left');
+    const capA = tx(160, 340, 700, 'Cap: $80', 40, green, 600, 'left');
+
+    // Right side — Agent B
+    tx(1060, 180, 700, 'Agent B', 56, ink, 700, 'left');
+    tx(1060, 260, 700, 'Request: $70', 40, muted, 500, 'left');
+    const capB = tx(1060, 340, 700, 'Cap: $80', 40, green, 600, 'left');
+
+    // Treasury
+    tx(600, 480, 720, 'Treasury Budget', 48, ink, 600, 'center');
+    const budget = tx(600, 560, 720, '$100', 96, accent, 800, 'center');
+
+    // Combined spending
+    const combined = tx(600, 720, 720, 'Combined: $0', 40, muted, 500, 'center');
+
+    // Animate values counting up
+    const a = spring(t, 4, 0.78) * 70;
+    const b = spring(Math.max(0, t - 0.4), 4, 0.78) * 70;
+    capA.innerHTML = `Cap: $80`;
+    capB.innerHTML = `Cap: $80`;
+    combined.innerHTML = `Combined: $${Math.round(a + b)}`;
+
+    if (t > 5) {
+      const overdrawn = tx(600, 820, 720, 'OVERDRAWN BY $40', 64, red, 800, 'center');
+      overdrawn.style.opacity = spring(Math.max(0, t - 5), 5, 0.78);
+    }
+  }
+
+  // === SHOT S2: Typography ===
+  if (t >= 8 && t < 18) {
+    const tt = t - 8;
+    if (tt < 4) {
+      tx(600, 400, 720, 'Two agents.', 96, ink, 800, 'center').style.opacity = spring(tt, 4, 0.78);
+    }
+    if (tt > 3 && tt < 7) {
+      tx(600, 520, 720, 'One treasury.', 96, ink, 800, 'center').style.opacity = spring(tt - 3, 4, 0.78);
+    }
+    if (tt > 6 && tt < 10) {
+      tx(600, 640, 720, 'No shared authority.', 96, ink, 800, 'center').style.opacity = spring(tt - 6, 4, 0.78);
+    }
+    if (tt > 9) {
+      tx(600, 800, 720, 'Individually valid.', 56, accent, 700, 'center').style.opacity = spring(tt - 9, 4, 0.78);
+      tx(600, 880, 720, 'Collectively impossible.', 56, red, 700, 'center').style.opacity = spring(Math.max(0, tt - 9.5), 4, 0.78);
+    }
+  }
+
+  // === SHOT S3: Mechanism diagram ===
+  if (t >= 18 && t < 28) {
+    const tt = t - 18;
+    // EIP-7702 icon
+    if (tt < 3) {
+      tx(400, 300, 400, 'EIP-7702', 48, accent, 700, 'center');
+      rect(400, 380, 400, 200, '#e2e8f0', 12);
+      tx(600, 460, 400, 'Delegated account', 32, ink, 600, 'center');
+      tx(600, 510, 400, 'at principal EOA', 28, muted, 500, 'center');
+    }
+    // Arrow to HSP
+    if (tt > 2.5) {
+      line(800, 480, 1000, 480, accent, 4);
+      tx(900, 500, 200, '→', 48, accent, 800, 'center');
+    }
+    // HSP DelegationGrant
+    if (tt > 4) {
+      tx(1100, 300, 400, 'HSP', 48, accent, 700, 'center');
+      rect(1100, 380, 400, 200, '#e2e8f0', 12);
+      tx(1300, 460, 400, 'DelegationGrant', 32, ink, 600, 'center');
+      tx(1300, 510, 400, 'per agent', 28, muted, 500, 'center');
+    }
+    // Budget bar
+    if (tt > 6) {
+      rect(400, 680, 1120, 60, '#e2e8f0', 30);
+      const fillPct = Math.min(1, spring(Math.max(0, tt - 6), 4, 0.78));
+      const fillW = 1120 * fillPct;
+      rect(400, 680, fillW, 60, accent, 30);
+      tx(600, 760, 720, 'One shared budget: $100', 44, ink, 700, 'center');
+    }
+  }
+
+  // === SHOT S4: Live demo footage placeholder (Reelbird captures go here) ===
+  if (t >= 28 && t < 55) {
+    const tt = t - 28;
+    // Demo frame area
+    rect(200, 180, 1520, 720, '#ffffff', 16);
+    rect(200, 180, 1520, 80, '#f3f4f6', 0);
+    tx(240, 195, 600, 'SIGNET Treasury', 28, ink, 700, 'left');
+
+    // Register Agent A
+    if (tt > 1) {
+      tx(280, 300, 400, 'Register Agent A', 36, ink, 700, 'left');
+      rect(280, 360, 340, 44, '#e2e8f0', 8);
+      tx(300, 372, 300, '$80 allocation', 24, muted, 500, 'left');
+    }
+    // Register Agent B
+    if (tt > 3) {
+      tx(700, 300, 400, 'Register Agent B', 36, ink, 700, 'left');
+      rect(700, 360, 340, 44, '#e2e8f0', 8);
+      tx(720, 372, 300, '$80 allocation', 24, muted, 500, 'left');
+    }
+    // Set budget
+    if (tt > 5) {
+      tx(1120, 300, 400, 'Set budget $100', 36, ink, 700, 'left');
+      rect(1120, 360, 340, 44, '#e2e8f0', 8);
+      tx(1140, 372, 300, 'Shared', 24, muted, 500, 'left');
+    }
+    // Agent A pays $70
+    if (tt > 7) {
+      tx(280, 480, 500, 'Agent A pays $70', 36, ink, 700, 'left');
+      const barW = 400 * Math.min(1, spring(Math.max(0, tt - 7), 4, 0.78));
+      rect(280, 540, barW, 40, '#d1fae5', 20);
+      tx(280, 600, 400, 'Executed ✓', 28, green, 700, 'left');
+    }
+    // Budget drops to $30
+    if (tt > 9) {
+      tx(280, 660, 500, 'Remaining budget: $30', 40, ink, 700, 'left');
+    }
+    // Agent B pays $70 — blocked
+    if (tt > 11) {
+      tx(800, 480, 500, 'Agent B pays $70', 36, ink, 700, 'left');
+      rect(800, 540, 400, 40, '#fee2e2', 20);
+      tx(800, 600, 400, 'BUDGET_EXCEEDED', 28, red, 700, 'left');
+    }
+    // Tx hash callout
+    if (tt > 13) {
+      tx(280, 740, 1360, 'Tx: 0xabcd…1234 on HSK mainnet — HSP settlement receipt verified', 24, muted, 500, 'left');
+    }
+  }
+
+  // === SHOT S5: Attack lab ===
+  if (t >= 55 && t < 75) {
+    const tt = t - 55;
+    tx(200, 180, 400, 'Attack Lab', 48, ink, 700, 'left');
+
+    const attacks = [
+      { x: 240, y: 320, title: 'Over Individual Cap', code: 'AMOUNT_EXCEEDS_INDIVIDUAL', time: 1 },
+      { x: 980, y: 320, title: 'Concurrent Overspend', code: 'BUDGET_EXCEEDED', time: 3 },
+      { x: 240, y: 520, title: 'Replay Attack', code: 'NONCE_ALREADY_USED', time: 5 },
+      { x: 980, y: 520, title: 'Wrong Origin', code: 'PERMISSION_MISMATCH', time: 7 },
+    ];
+
+    attacks.forEach((a, i) => {
+      if (tt > a.time) {
+        rect(a.x, a.y, 660, 140, '#ffffff', 12);
+        rect(a.x, a.y, 660, 5, accent, 0);
+        tx(a.x + 30, a.y + 20, 600, a.title, 32, ink, 700, 'left');
+        const rejected = tt > a.time + 1.5;
+        const rejAlpha = spring(Math.max(0, tt - a.time - 1.5), 5, 0.78);
+        tx(a.x + 30, a.y + 80, 600, rejected ? `✗ ${a.code}` : 'Ready to test', 28, rejected ? red : muted, 700, 'left');
+        if (rejected) {
+          tx(a.x + 30, a.y + 120, 600, 'Blocked on-chain', 20, muted, 500, 'left');
+        }
+      }
+    });
+  }
+
+  // === SHOT S6: Revocation ===
+  if (t >= 75 && t < 90) {
+    const tt = t - 75;
+    tx(200, 200, 600, 'Revoke Agent A', 56, ink, 700, 'left');
+    if (tt > 1) {
+      rect(200, 300, 300, 60, '#fee2e2', 10);
+      tx(230, 316, 240, 'Revoke', 28, red, 700, 'left');
+    }
+    if (tt > 3) {
+      tx(200, 420, 600, 'Agent A: AGENT_REVOKED', 40, red, 700, 'left');
+    }
+    if (tt > 5) {
+      tx(200, 520, 600, 'Agent B: still pays $70 ✓', 40, green, 700, 'left');
+    }
+    if (tt > 7) {
+      tx(200, 620, 900, 'One agent gone. Treasury still protected.', 32, ink, 600, 'left');
+    }
+  }
+
+  // === SHOT S7: Verify + Close ===
+  if (t >= 90 && t <= 108) {
+    const tt = t - 90;
+    // Pull back effect
+    rect(0, 0, 1920, 1080, bg, 0);
+    tx(960, 320, 600, 'Every payment settles on HSK mainnet', 48, ink, 700, 'center');
+    if (tt > 2) {
+      tx(960, 420, 700, 'Real USDC · Real tx hash · Real HSP settlement receipt', 32, muted, 500, 'center');
+    }
+    if (tt > 4) {
+      rect(660, 520, 600, 80, '#ffffff', 12);
+      rect(660, 520, 600, 4, '#d1d5db', 0);
+      tx(960, 536, 600, '0xabcd…1234', 36, accent, 700, 'center');
+    }
+    if (tt > 6) {
+      tx(960, 680, 900, 'One treasury.', 64, ink, 800, 'center');
+      tx(960, 760, 900, 'Multiple agents.', 64, ink, 800, 'center');
+      tx(960, 840, 900, 'One enforceable spending authority.', 64, accent, 800, 'center');
+    }
+    if (tt > 12) {
+      tx(960, 940, 900, 'SIGNET — Track 2 · HSK Chain Horizon Seoul', 28, muted, 500, 'center');
+    }
+  }
+
+  ready = true;
+  document.getElementById('loader').style.display = 'none';
+};
+
+function clearStage() {
+  while (stage.firstChild) stage.removeChild(stage.firstChild);
+}
+
+window.seek(0);
+ready = true;
+document.getElementById('loader').style.display = 'none';
+
+</script>
+</body>
+</html>
